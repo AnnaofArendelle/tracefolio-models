@@ -16,6 +16,6 @@ Tracefolio 独立识别运行包。主程序与资料库不在本仓库。
 
 `workers/tests` 检验适配器与文件状态隔离；`packaging/probes` 是固定真实推理预检样本。样本来源见各目录 source/README，未纳入私有研究资料。
 
-Pull request 运行 Python 静态检查与无模型单元测试，不创建 Release。没有已构建 FFmpeg 的环境会明确跳过对应媒体用例；运行包验证仍检查打包后的媒体与真实模型。合并后的原生双架构运行包仍需真实模型预检后才发布 Latest。本轮已执行检查、保留的失败与待验项目见[图像策略验证记录](docs/image-input-validation.md)。
+Pull request 运行 Python 静态检查与无模型单元测试，不创建 Release。没有已构建 FFmpeg 的环境会明确跳过对应媒体用例；运行包验证仍检查打包后的媒体与真实模型。原生双架构构建在真实模型预检前，使用包内解释器顺序验证32MP的RGB、RGBA、P、16位PNG准备均不超过768MiB；资源报告与包身份一并写入现有验收附件，失败保留原始日志。两架构全部准入后才发布 Latest。本轮已执行检查、保留的失败与待验项目见[图像策略验证记录](docs/image-input-validation.md)。
 
 本项目源码采用 AGPL-3.0-only。权重、第三方库和原生执行器按 `packaging/licenses`、模型清单和运行包内许可分别分发；包括 GPL FFmpeg/x264、FunASR 模型许可和 LFM Open License，不能把整个包视为单一 AGPL 或 MIT 授权。
