@@ -270,6 +270,7 @@ def stage(
             ),
             "contract": "tracefolio-worker-v1",
             "protocol": 1,
+            "capabilities": ["bounded-raster-v1"],
             "worker_source_sha256": worker_digest,
         },
         "minimum_glibc": "2.35",

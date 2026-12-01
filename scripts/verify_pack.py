@@ -25,7 +25,47 @@ def probe(runtime: Path) -> dict:
 
     manifest = json.loads((runtime / "models.json").read_text())
     assets = {a["role"]: Asset(runtime / a["path"], a["sha256"]) for a in manifest["assets"]}
+    metadata = json.loads((runtime / "runtime.json").read_text())
+    assert "bounded-raster-v1" in metadata["pack"]["capabilities"]
     result = {}
+    # The installed one-shot helper must finish before any model is loaded.
+    # Source tests alone do not verify the packaged entry point or exit behavior.
+    with tempfile.TemporaryDirectory(prefix="image-prepare-probe-") as temporary:
+        from PIL import Image
+
+        staging = Path(temporary)
+        source = staging / "source.png"
+        with Image.new("RGB", (4001, 4000), "white") as image:
+            image.save(source)
+        original_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+        req = {
+            "schema": 1,
+            "task_id": "pack-image-prepare",
+            "attempt": 1,
+            "config_hash": "0" * 64,
+            "module": "image-prepare",
+            "input": {
+                "staging": temporary,
+                "source": {"path": source.name, "sha256": original_sha},
+                "orientation_override": 6,
+                "policy": "bounded-raster-v1",
+            },
+        }
+        completed = subprocess.run(
+            [str(runtime / "python/bin/python3.12"), "-I", "-B", "-m", "tracefolio_worker"],
+            input=(json.dumps(req) + '\n{"schema":1,"ack":0}\n{"schema":1,"ack":1}\n').encode(),
+            capture_output=True,
+            timeout=120,
+            check=True,
+        )
+        events = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [event["type"] for event in events] == ["ready", "artifact", "done"]
+        receipt = events[1]["payload"]["result"]
+        assert receipt["source_sha256"] == original_sha
+        assert (receipt["width"], receipt["height"]) == (3999, 4000)
+        with (staging / receipt["path"]).open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == receipt["sha256"]
+        result["image_prepare"] = {"short_lived": True, "receipt": receipt}
     started = time.monotonic()
     ocr = RapidAdapter(OCRModels(assets["det"], assets["rec"], assets["cls"], assets["dictionary"]))
     proof = ocr.preflight(ROOT / "packaging/probes/ocr.png", "TRACEFOLIO")

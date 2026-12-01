@@ -21,6 +21,8 @@ def main():
                 wire = None
                 req = request(sys.stdin.buffer)
                 wire = Wire(sys.stdin.buffer, channel, req)
+                if req["module"] == "image-prepare" and sys.argv[1:] == ["--session"]:
+                    raise ValueError("image preparation requires a short-lived process")
                 dispatch(req, wire, models, resources)
                 if sys.argv[1:] != ["--session"]:
                     break

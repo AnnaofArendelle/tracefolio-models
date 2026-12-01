@@ -150,7 +150,14 @@ class LocalCaption:
         self.process.wait()
 
 
-def caption_image(source, crop=None, orientation=None):
+def caption_image(source, crop=None, orientation=None, prepared_image=None):
+    if prepared_image is not None:
+        image, _ = prepared_image.selection(source, crop)
+        with image:
+            image.thumbnail((384, 384), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            image.save(out, format="JPEG", quality=90)
+            return out.getvalue()
     with Image.open(source) as original:
         check_source_dimensions(*original.size)
         if orientation is not None:
@@ -215,6 +222,20 @@ def run_description(config, wire, render_only=False, models=None, resources=None
     }
     if not render_only and "probe" in config:
         required.add("probe")
+    prepared = None
+    if "image_input_policy" in config:
+        from tracefolio_worker.image_input import POLICY, PreparedImage
+
+        required |= {"image_input_policy", "prepared_image"}
+        if (
+            config["image_input_policy"] != POLICY
+            or config["kind"] != "image"
+            or config.get("orientation_override") is None
+        ):
+            raise ValueError("unsupported description image policy")
+        prepared = PreparedImage.from_request(config.get("prepared_image"), config["source"])
+        if prepared is not None and config.get("orientation_override") != 1:
+            raise ValueError("prepared PNG must use original pixel direction")
     if set(config) != required or config["kind"] not in {"image", "pdf"}:
         raise ValueError("invalid local description input")
     if (
@@ -309,8 +330,12 @@ def run_description(config, wire, render_only=False, models=None, resources=None
                 finally:
                     page.close()
             else:
-                pixels = caption_image(source, crop, orientation)
+                pixels = caption_image(source, crop, orientation, prepared)
             result = adapter.describe(pixels)
+            if "image_input_policy" in config:
+                result["image_input_policy"] = config["image_input_policy"]
+            if prepared is not None:
+                result["prepared_image"] = prepared.receipt
             result.update(
                 schema=1,
                 page=ordinal + 1 if document is not None else 0,
