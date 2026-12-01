@@ -10,6 +10,8 @@ Tracefolio 独立识别运行包。主程序与资料库不在本仓库。
 
 支持 `bounded-raster-v1` 的运行包可为新任务把 16–32MP JPEG/PNG 预处理到最多 16MP，原件与原图坐标保留。预处理为独立短命进程，使用现有监督预算；旧任务和不超过 16MP 的像素路径保持。协议、坐标回执和限制见[图像输入契约](docs/image-input-contract.md)。
 
+0.1.3修复包已发行：[models-e74bcd0f7d37](https://github.com/AnnaofArendelle/tracefolio-models/releases/tag/models-e74bcd0f7d37)。Linux双架构均通过四模式32MP准备资源门与真实模型预检；最终13附件及两包全部运行时成员已回下载核验。完整身份、检查和保留的失败见[图像策略验证记录](docs/image-input-validation.md)。
+
 ## 构建与验证
 
 在原生 Ubuntu 22.04 runner 安装固定 uv 后，执行 `bash scripts/build_pack.sh`。模型文件固定保存在本地 `assets/models/`，构建缺失时直接报错，不访问上游模型地址。CI 使用本仓库锁定的 model-weights 附件还原同字节副本，随后也从本地文件构建。上游地址仅保留作来源记录。依赖与执行器使用锁定的 wheel、Python standalone 和原生 FFmpeg/llama.cpp 源码；准备好依赖缓存后可执行 `bash scripts/build_pack.sh --offline`，离线缺输入不会回退联网。构建结果、许可证、对应源码及 SHA256SUMS 一起发行；CI 真实模型预检通过后才发布 Latest。

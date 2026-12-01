@@ -1,8 +1,8 @@
 # 图像输入策略验证记录
 
-2026-12-02，`bounded-raster-v1` 尚处于合并前验证阶段。以下记录区分源码检查、候选包和未完成的真实推理/资源准入，不能用合成用例宣称 OCR 准确率。
+2026-12-02，`bounded-raster-v1` 已通过本地集成及双Linux架构原生包准入，模型修复版已发行。以下记录区分源码检查、候选包、最终发行与未覆盖的能力，不能用合成用例宣称 OCR 准确率。
 
-本轮模型发行版本为0.1.3，CI从根 `VERSION` 读取并追加源码提交，避免沿用0.1.2版本标识。Python开发项目的 `0.1.0.dev0` 元数据不作为运行包版本；协议版本、既有冻结请求与候选实测身份均未改写。最终发行包以合并后源码重新构建和验收。
+本轮模型发行版本为0.1.3，CI从根 `VERSION` 读取并追加源码提交，避免沿用0.1.2版本标识。Python开发项目的 `0.1.0.dev0` 元数据不作为运行包版本；协议版本、既有冻结请求与候选实测身份均未改写。最终发行包已以合并后源码重新构建和验收。
 
 ## 已执行
 
@@ -44,11 +44,30 @@
 
 `verify_pack.py` 必须接收 `--image-prepare-report`，在加载模型前核对报告通过状态、四模式、固定策略/预算和当前runtime/worker摘要。完整资源报告嵌入现有 `tracefolio-models-acceptance-<target>.json` 的 `image_prepare_resource` 字段，继续进入原有SHA256SUMS，不增加发行附件数量。原有4001×4000准备预检保留，以覆盖两个轴分别取整的情形。
 
-Linux amd64与arm64各自在原生runner的Ubuntu22.04容器中执行同一入口；两架构全部通过才发布。上述接线的shell语法、Python AST、47文件Ruff静态/格式及diff检查通过；没有为此重复本地32MP/模型测试。尚未执行本次双架构原生构建，不能将本地amd64资源结果或PR源码检查当作arm64通过。
+Linux amd64与arm64各自在原生runner的Ubuntu22.04容器中执行同一入口；两架构全部通过才发布。上述接线的shell语法、Python AST、47文件Ruff静态/格式及diff检查通过；没有为此重复本地32MP/模型测试。本次双架构原生构建已通过，独立证据见下节。
 
-## 待完成
+## 最终发行
 
-- 主程序大图预览、取消验收与四种32MP PNG模型整链验收尚未完成。
-- 三张真实大JPEG、旧方向问题样本和模型整进程树的顺序实测由主程序隔离集成验收记录，不能由上述单元与准备结果替代。
-- 双Linux架构完整构建与打包后模型预检尚未完成；远端源码检查通过不替代运行包准入。
-- 合并与发行需等必需检查、资源预算及主程序契约集成通过。当前草稿PR不发布Latest，不更新用户资料库或旧任务。
+PR [#1](https://github.com/AnnaofArendelle/tracefolio-models/pull/1) 在最终源码检查 [46697812833](https://github.com/AnnaofArendelle/tracefolio-models/actions/runs/46697812833) 通过后合并：81项通过、8项明确媒体跳过、47文件Ruff通过。合并源码 `e74bcd0f7d3790efacbd20c106f4f9c8c9f85684` 的原生流水线 [46698730405](https://github.com/AnnaofArendelle/tracefolio-models/actions/runs/46698730405) 双架构均通过四模式准备、OCR、ASR/VAD、对象/姿态、本地描述同一server复用及PDF/媒体验证。两边完整worker单元在提供媒体后均89项通过。
+
+| 原生目标 | 准备阶段最高RSS字节 | runtime.json SHA256 |
+|---|---:|---|
+| linux-amd64 | 312721408 | `2c9cdf28ac28ecffe01367dcb0aa8515ccbe344ec23a8ea72277d88215d5a4dd` |
+| linux-arm64 | 313409536 | `cc93b15e25f9a1088ff4359a3efd8a0f94f9ec92ddd4279c60dd03c168dfca89` |
+
+两架构全部四模式均低于768MiB；主进程峰值与进程组采样同时保留。主程序另行通过258异常方向入口、三张真实大JPEG及旧方向样本的隔离实模，以及四模式32MP整链、大图预览和取消。RGB覆盖区域、多区域、校正、对象姿态及本地描述；四模式handler整进程树峰值878964736字节。主程序证据保存在其私有验收记录，不发布用户原图，不把合成图通过作为识别准确率。
+
+发行 [models-e74bcd0f7d37](https://github.com/AnnaofArendelle/tracefolio-models/releases/tag/models-e74bcd0f7d37) 为非草稿、非预发行Latest，共13附件。包内版本为 `0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684`，worker源码摘要为 `943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f`，与本地候选的实模源码一致。
+
+| 运行包 | 字节数 | SHA256 |
+|---|---:|---|
+| tracefolio-models-linux-amd64.tar.gz | 688592688 | `d66098bf046488176084a547c14499f3874f350827290d7c2fd3e20bf292c4b6` |
+| tracefolio-models-linux-arm64.tar.gz | 657993391 | `6abcee1ef2487d3a4658088569d5943cf18906127c13e59e6800587bfbe49550` |
+
+首次发布任务下载已测transfer时遇到HTTP/2 `PROTOCOL_ERROR`，未生成正式Release；保留首次日志，仅重跑failed publish，复用两份已测产物后成功，没有重跑或放宽准入。最终附件回下载的完整报告另见[发行核验摘要](model-release-e74bcd0-verification.json)。本机大响应遇到TLS提前断开，原错误与部分字节保留，改用HTTP/1.1字节区间续传；完整文件仍须核对GitHub摘要和SHA256SUMS。
+
+## 保留的边界
+
+- Windows/macOS完整运行包仍未准入；本次Linux双架构通过不外推这些平台。
+- 无参考答案的原图识别不宣称准确率；独立资源门不替代模型整链实测。
+- 本次不操作用户资料库、旧识别队列或旧任务冻结包，不自动迁移历史结果。

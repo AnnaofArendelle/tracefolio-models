@@ -1,0 +1,196 @@
+{
+  "schema": 1,
+  "passed": true,
+  "verified_date": "2026-12-02",
+  "repository": "AnnaofArendelle/tracefolio-models",
+  "tag": "models-e74bcd0f7d37",
+  "source_sha": "e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+  "release_url": "https://github.com/AnnaofArendelle/tracefolio-models/releases/tag/models-e74bcd0f7d37",
+  "draft": false,
+  "prerelease": false,
+  "latest_at_verification": true,
+  "package_version": "0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+  "source_check": {
+    "run_id": 46697812833,
+    "passed": true,
+    "tests_passed": 81,
+    "packaged_media_skipped": 8,
+    "python_static_and_format_files": 47
+  },
+  "native_run_id": 46698730405,
+  "native_targets": {
+    "linux-amd64": {
+      "passed": true,
+      "runtime_manifest_sha256": "2c9cdf28ac28ecffe01367dcb0aa8515ccbe344ec23a8ea72277d88215d5a4dd",
+      "pack_version": "0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+      "worker_source_sha256": "943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f",
+      "preparation_max_rss_bytes": 312721408,
+      "modules": [
+        "image_prepare",
+        "ocr",
+        "asr_vad",
+        "objects_pose",
+        "description"
+      ],
+      "native_log_matches_release": true,
+      "provenance_sbom_source_matches": true,
+      "worker_tests_passed": 89,
+      "worker_tests_skipped": 0
+    },
+    "linux-arm64": {
+      "passed": true,
+      "runtime_manifest_sha256": "cc93b15e25f9a1088ff4359a3efd8a0f94f9ec92ddd4279c60dd03c168dfca89",
+      "pack_version": "0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+      "worker_source_sha256": "943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f",
+      "preparation_max_rss_bytes": 313409536,
+      "modules": [
+        "image_prepare",
+        "ocr",
+        "asr_vad",
+        "objects_pose",
+        "description"
+      ],
+      "native_log_matches_release": true,
+      "provenance_sbom_source_matches": true,
+      "worker_tests_passed": 89,
+      "worker_tests_skipped": 0
+    }
+  },
+  "runtime_members": {
+    "linux-arm64": {
+      "passed": true,
+      "runtime_manifest_sha256": "cc93b15e25f9a1088ff4359a3efd8a0f94f9ec92ddd4279c60dd03c168dfca89",
+      "members_verified": 4015,
+      "model_assets_verified": 11,
+      "total_member_bytes": 1021131484,
+      "pack": {
+        "version": "0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+        "contract": "tracefolio-worker-v1",
+        "protocol": 1,
+        "capabilities": [
+          "bounded-raster-v1"
+        ],
+        "worker_source_sha256": "943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f"
+      }
+    },
+    "linux-amd64": {
+      "passed": true,
+      "runtime_manifest_sha256": "2c9cdf28ac28ecffe01367dcb0aa8515ccbe344ec23a8ea72277d88215d5a4dd",
+      "members_verified": 4017,
+      "model_assets_verified": 11,
+      "total_member_bytes": 1121118717,
+      "pack": {
+        "version": "0.1.3-e74bcd0f7d3790efacbd20c106f4f9c8c9f85684",
+        "contract": "tracefolio-worker-v1",
+        "protocol": 1,
+        "capabilities": [
+          "bounded-raster-v1"
+        ],
+        "worker_source_sha256": "943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f"
+      }
+    }
+  },
+  "publish_attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "failure": "GitHub transfer download returned HTTP/2 PROTOCOL_ERROR before release creation; both native jobs passed and artifacts retained."
+    },
+    {
+      "attempt": 2,
+      "passed": true,
+      "scope": "failed publish only; same native artifacts reused without rerunning builds or model qualification."
+    }
+  ],
+  "download_verification": {
+    "tag": "models-e74bcd0f7d37",
+    "passed": true,
+    "sha256sums_verified": true,
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "bytes": 1322,
+        "sha256": "be891d11bdbc9e97e8889cd95f0a299d5687d93737335a292fa60b5fc9a0fa9f",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-acceptance-linux-arm64.json",
+        "bytes": 7591,
+        "sha256": "d8c70d35df9c0d741864393c18ee29ad86aeacbc8f7d6bdb09b16c05a6e60e01",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-acceptance-linux-amd64.json",
+        "bytes": 7622,
+        "sha256": "11ff0426e24b3389b5f33399156ec90718e3440fd2fe20a8f4c1a476c784ce2f",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-sbom-linux-arm64.spdx.json",
+        "bytes": 53936,
+        "sha256": "b0e057149f219d84c0a0948a63e74e549e50e46f9de65d6ef39450bede67df0c",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-sbom-linux-amd64.spdx.json",
+        "bytes": 55497,
+        "sha256": "c14644baaf890a43b89d9548be93eaf407d50a50813b4bd3d87db85af19c5313",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-licenses-linux-amd64.tar.gz",
+        "bytes": 605766,
+        "sha256": "cbb526170001d05d7fe37769487ca34f7b3e5e065dc2811fed3fa1051f4031f2",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-licenses-linux-arm64.tar.gz",
+        "bytes": 605802,
+        "sha256": "b2d14f40eeaecc9477b94c046fbaf08ce0606a9fae6af07c483e3b61037f1c94",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-provenance-linux-arm64.json",
+        "bytes": 2780639,
+        "sha256": "799917e1446df6c9e210d0182c3d1cc8fa67a03e42215f920d89b2e0363f496f",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-provenance-linux-amd64.json",
+        "bytes": 2782628,
+        "sha256": "c2eb5c24e6ec9df59bfeab59fec322a4f50a69c1d4b450e0e6e0ba75afae67f7",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-linux-arm64.tar.gz",
+        "bytes": 657993391,
+        "sha256": "6abcee1ef2487d3a4658088569d5943cf18906127c13e59e6800587bfbe49550",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-sources-linux-arm64.tar.gz",
+        "bytes": 567156447,
+        "sha256": "8b8bccae4cb0a5b2545bf26fa00c23910c1d533f50810e266ef4bca810bbb4ab",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-linux-amd64.tar.gz",
+        "bytes": 688592688,
+        "sha256": "d66098bf046488176084a547c14499f3874f350827290d7c2fd3e20bf292c4b6",
+        "api_digest_verified": true
+      },
+      {
+        "name": "tracefolio-models-sources-linux-amd64.tar.gz",
+        "bytes": 646450841,
+        "sha256": "b1bee5c93d2099290063c97848f3d88727c16aa8ee515c207373fa0594842b6b",
+        "api_digest_verified": true
+      }
+    ]
+  },
+  "retained_download_failures": "Initial full-response TLS unexpected EOF and later individual range TLS failures retained in private build/reports; complete bytes resumed with HTTP/1.1 ranges and matched release SHA256SUMS and GitHub asset digests.",
+  "limitations": [
+    "Synthetic image admission does not measure OCR accuracy.",
+    "Windows and macOS complete model runtimes remain outside admission.",
+    "No user library, original samples or frozen task state was modified."
+  ]
+}
