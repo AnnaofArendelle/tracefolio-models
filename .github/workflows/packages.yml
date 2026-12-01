@@ -61,9 +61,9 @@ jobs:
           uv run --frozen ruff check src tests ../scripts
           uv run --frozen ruff format --check src tests ../scripts
       - name: Build and qualify native package
-        env:
-          TRACEFOLIO_MODEL_PACK_VERSION: '0.1.2-${{ github.sha }}'
-        run: bash scripts/build_pack.sh
+        run: |
+          export TRACEFOLIO_MODEL_PACK_VERSION="$(cat VERSION)-${GITHUB_SHA}"
+          bash scripts/build_pack.sh
       - name: Transfer exact tested package and receipts
         env:
           GH_TOKEN: ${{ github.token }}
