@@ -295,6 +295,8 @@ class RapidAdapter:
         corrected_crop=None,
         prepared_geometry=None,
         thresholds=OCRThresholds(),
+        prepared_image=None,
+        image_input_policy=None,
     ) -> dict:
         import cv2
         import numpy as np
@@ -304,37 +306,45 @@ class RapidAdapter:
         # The supervisor supplies a private immutable staging path, never a URL.
         # Read the header before decoding. EXIF transposition defines display
         # coordinates and is recorded, rather than silently rotating the source.
-        with Image.open(path) as source:
-            check_source_dimensions(*source.size)
-            orientation = (
-                orientation_override
-                if orientation_override is not None
-                else source.getexif().get(274, 1)
-            )
-            width, height = source.size
-            if orientation in (5, 6, 7, 8):
-                width, height = height, width
-            if crop is not None:
-                if (
-                    not isinstance(crop, list)
-                    or len(crop) != 4
-                    or any(type(v) is not int for v in crop)
-                    or not 0 <= crop[0] < crop[2] <= width
-                    or not 0 <= crop[1] < crop[3] <= height
-                ):
-                    raise ValueError("invalid oriented image crop")
-            display = oriented_image(source, orientation).convert("RGB")
-            if crop is not None:
-                display = display.crop(tuple(crop))
-                orientation = 1
-            width, height = display.size
-            pixels = cv2.cvtColor(np.asarray(display), cv2.COLOR_RGB2BGR)
+        if prepared_image is None:
+            with Image.open(path) as source:
+                check_source_dimensions(*source.size)
+                orientation = (
+                    orientation_override
+                    if orientation_override is not None
+                    else source.getexif().get(274, 1)
+                )
+                width, height = source.size
+                if orientation in (5, 6, 7, 8):
+                    width, height = height, width
+                if crop is not None:
+                    if (
+                        not isinstance(crop, list)
+                        or len(crop) != 4
+                        or any(type(v) is not int for v in crop)
+                        or not 0 <= crop[0] < crop[2] <= width
+                        or not 0 <= crop[1] < crop[3] <= height
+                    ):
+                        raise ValueError("invalid oriented image crop")
+                display = oriented_image(source, orientation).convert("RGB")
+                if crop is not None:
+                    display = display.crop(tuple(crop))
+                    orientation = 1
+                width, height = display.size
+                pixels = cv2.cvtColor(np.asarray(display), cv2.COLOR_RGB2BGR)
+            source_scale = np.eye(3)
+        else:
+            display, (width, height) = prepared_image.selection(path, crop)
+            with display:
+                pixels = cv2.cvtColor(np.asarray(display), cv2.COLOR_RGB2BGR)
+            orientation = prepared_image.receipt["orientation"] if crop is None else 1
+            source_scale = np.diag([width / pixels.shape[1], height / pixels.shape[0], 1])
         if prepared_geometry is not None:
             # PDFium rendered only the source bounding box needed by this tile.
             width, height, offset_x, offset_y = prepared_geometry
         else:
             offset_x, offset_y = 0, 0
-        inverse = None
+        inverse = source_scale if prepared_image is not None else None
         if correction is not None:
             from tracefolio_worker.ocr.correction import correction_geometry
 
@@ -345,10 +355,23 @@ class RapidAdapter:
                 if not 0 <= x0 < x1 <= size[0] or not 0 <= y0 < y1 <= size[1]:
                     raise ValueError("corrected tile outside manual image")
                 size = x1 - x0, y1 - y0
-            check_source_dimensions(*size)
             local = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]], dtype=float) @ matrix
+            if prepared_image is not None:
+                scale = min(
+                    pixels.shape[1] / width,
+                    pixels.shape[0] / height,
+                    math.sqrt(16_000_000 / (size[0] * size[1])),
+                )
+                reduced = max(1, math.floor(size[0] * scale)), max(1, math.floor(size[1] * scale))
+                local = np.diag([reduced[0] / size[0], reduced[1] / size[1], 1]) @ local
+                size = reduced
+            check_source_dimensions(*size)
             inverse = np.linalg.inv(local)
-            local = local @ np.array([[1, 0, offset_x], [0, 1, offset_y], [0, 0, 1]], dtype=float)
+            local = (
+                local
+                @ np.array([[1, 0, offset_x], [0, 1, offset_y], [0, 0, 1]], dtype=float)
+                @ source_scale
+            )
             pixels = cv2.warpPerspective(
                 pixels, local, size, flags=cv2.INTER_LINEAR, borderValue=(255, 255, 255)
             )
@@ -406,6 +429,14 @@ class RapidAdapter:
             "issues": [],
             "diagnostics": diagnostics,
             "processing": {
+                **(
+                    {"image_input_policy": image_input_policy}
+                    if image_input_policy is not None
+                    else {}
+                ),
+                **(
+                    {"prepared_image": prepared_image.receipt} if prepared_image is not None else {}
+                ),
                 "thresholds": asdict(thresholds),
                 **({"correction": correction} if correction is not None else {}),
                 **({"corrected_crop": corrected_crop} if corrected_crop is not None else {}),
@@ -423,7 +454,13 @@ class RapidAdapter:
                 else (dw < processing_width or dh < processing_height)
                 if depth == "fast"
                 else detector_downscaled(processing_width, processing_height),
-                "recognition_input": "manually_corrected_text_crops"
+                "recognition_input": (
+                    "reduced_resolution_manually_corrected_text_crops"
+                    if correction is not None
+                    else "reduced_resolution_text_crops"
+                )
+                if prepared_image is not None
+                else "manually_corrected_text_crops"
                 if correction is not None
                 else "original_resolution_text_crops",
             },

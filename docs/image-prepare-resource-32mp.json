@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "runtime_manifest_sha256": "36d66a585cdd2bf2909bc6d331bfec58086c26d29ac25dfd64f35fef74ed9f6f",
+  "worker_source_sha256": "943a2713e494661003a7bc45f2ee2be351263d005fc8c56a62be5541e2018f4f",
+  "policy": "bounded-raster-v1",
+  "budget_bytes": 805306368,
+  "sample_ms": 200,
+  "harness_total_timeout_seconds": 120,
+  "sequential": true,
+  "model_inference": false,
+  "measurements": [
+    {
+      "mode": "RGB",
+      "source": {
+        "mode": "RGB",
+        "path": "rgb.png",
+        "bytes": 428645,
+        "sha256": "85d2be56ccd91f201e99c08893b092ae583ef074aeecb76c19e9032089e9c7e9"
+      },
+      "seconds": 2.470364327004063,
+      "returncode": 0,
+      "peak_process_group_rss_bytes": 291885056,
+      "leader_maxrss_bytes": 311533568,
+      "max_process_group_members": 1,
+      "stop_reason": null,
+      "passed": true,
+      "event_types": [
+        "ready",
+        "artifact",
+        "done"
+      ],
+      "prepared_mode": "RGB",
+      "prepared_dimensions": [
+        2828,
+        5656
+      ],
+      "source_unchanged": true,
+      "receipt": {
+        "policy": "bounded-raster-v1",
+        "path": "prepared.png",
+        "bytes": 228856,
+        "sha256": "43e0f15eba52cec273806e1067329779c9c8434edbbd9df3a8d154570bc71f93",
+        "source_sha256": "85d2be56ccd91f201e99c08893b092ae583ef074aeecb76c19e9032089e9c7e9",
+        "source_width": 8000,
+        "source_height": 4000,
+        "orientation": 6,
+        "width": 2828,
+        "height": 5656,
+        "scale_x": 1.4144271570014144,
+        "scale_y": 1.4144271570014144
+      }
+    },
+    {
+      "mode": "RGBA",
+      "source": {
+        "mode": "RGBA",
+        "path": "rgba.png",
+        "bytes": 569645,
+        "sha256": "168f0ae13912c4bc99476e86fc4bdf0c472f5b48872cf4f64b267079f9dc0886"
+      },
+      "seconds": 2.706803162000142,
+      "returncode": 0,
+      "peak_process_group_rss_bytes": 272834560,
+      "leader_maxrss_bytes": 311255040,
+      "max_process_group_members": 1,
+      "stop_reason": null,
+      "passed": true,
+      "event_types": [
+        "ready",
+        "artifact",
+        "done"
+      ],
+      "prepared_mode": "RGB",
+      "prepared_dimensions": [
+        2828,
+        5656
+      ],
+      "source_unchanged": true,
+      "receipt": {
+        "policy": "bounded-raster-v1",
+        "path": "prepared.png",
+        "bytes": 228856,
+        "sha256": "43e0f15eba52cec273806e1067329779c9c8434edbbd9df3a8d154570bc71f93",
+        "source_sha256": "168f0ae13912c4bc99476e86fc4bdf0c472f5b48872cf4f64b267079f9dc0886",
+        "source_width": 8000,
+        "source_height": 4000,
+        "orientation": 6,
+        "width": 2828,
+        "height": 5656,
+        "scale_x": 1.4144271570014144,
+        "scale_y": 1.4144271570014144
+      }
+    },
+    {
+      "mode": "P",
+      "source": {
+        "mode": "P",
+        "path": "p.png",
+        "bytes": 193166,
+        "sha256": "ffef571a34d855536f73369784bc918ff82837f6800da211430c8d98839561d9"
+      },
+      "seconds": 2.25317618400004,
+      "returncode": 0,
+      "peak_process_group_rss_bytes": 286720000,
+      "leader_maxrss_bytes": 312012800,
+      "max_process_group_members": 1,
+      "stop_reason": null,
+      "passed": true,
+      "event_types": [
+        "ready",
+        "artifact",
+        "done"
+      ],
+      "prepared_mode": "RGB",
+      "prepared_dimensions": [
+        2828,
+        5656
+      ],
+      "source_unchanged": true,
+      "receipt": {
+        "policy": "bounded-raster-v1",
+        "path": "prepared.png",
+        "bytes": 232296,
+        "sha256": "f4ceaad62de051f0e18630cb8069467c667668288383f1938f1d9e36d1c69a24",
+        "source_sha256": "ffef571a34d855536f73369784bc918ff82837f6800da211430c8d98839561d9",
+        "source_width": 8000,
+        "source_height": 4000,
+        "orientation": 6,
+        "width": 2828,
+        "height": 5656,
+        "scale_x": 1.4144271570014144,
+        "scale_y": 1.4144271570014144
+      }
+    },
+    {
+      "mode": "I;16",
+      "source": {
+        "mode": "I;16",
+        "path": "i16.png",
+        "bytes": 290164,
+        "sha256": "d91b40998a3aad21b463a1385d4a7ac917494c5b84a93022a4b42a140b6a7148"
+      },
+      "seconds": 2.507534388998465,
+      "returncode": 0,
+      "peak_process_group_rss_bytes": 287657984,
+      "leader_maxrss_bytes": 311939072,
+      "max_process_group_members": 1,
+      "stop_reason": null,
+      "passed": true,
+      "event_types": [
+        "ready",
+        "artifact",
+        "done"
+      ],
+      "prepared_mode": "RGB",
+      "prepared_dimensions": [
+        2828,
+        5656
+      ],
+      "source_unchanged": true,
+      "receipt": {
+        "policy": "bounded-raster-v1",
+        "path": "prepared.png",
+        "bytes": 227918,
+        "sha256": "12b15f42b34d0c34d13c98a1e9d1686c0aca2774aba002466f9dad3ffd16b0e1",
+        "source_sha256": "d91b40998a3aad21b463a1385d4a7ac917494c5b84a93022a4b42a140b6a7148",
+        "source_width": 8000,
+        "source_height": 4000,
+        "orientation": 6,
+        "width": 2828,
+        "height": 5656,
+        "scale_x": 1.4144271570014144,
+        "scale_y": 1.4144271570014144
+      }
+    }
+  ],
+  "passed": true
+}

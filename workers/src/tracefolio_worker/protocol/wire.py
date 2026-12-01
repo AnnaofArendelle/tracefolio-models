@@ -46,6 +46,7 @@ def request(stream):
             "video",
             "description",
             "description-render",
+            "image-prepare",
         }
         or not isinstance(req["input"], dict)
     ):

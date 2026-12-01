@@ -14,7 +14,25 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def probe(runtime: Path) -> dict:
+def probe(runtime: Path, image_prepare_report: Path) -> dict:
+    runtime_manifest = (runtime / "runtime.json").read_bytes()
+    runtime_sha = hashlib.sha256(runtime_manifest).hexdigest()
+    metadata = json.loads(runtime_manifest)
+    preparation = json.loads(image_prepare_report.read_text())
+    if (
+        preparation["schema"] != 1
+        or preparation["passed"] is not True
+        or preparation["runtime_manifest_sha256"] != runtime_sha
+        or preparation["worker_source_sha256"] != metadata["pack"]["worker_source_sha256"]
+        or preparation["policy"] != "bounded-raster-v1"
+        or preparation["budget_bytes"] != 768 << 20
+        or preparation["sequential"] is not True
+        or preparation["model_inference"] is not False
+        or [row["mode"] for row in preparation["measurements"]] != ["RGB", "RGBA", "P", "I;16"]
+        or not all(row["passed"] is True for row in preparation["measurements"])
+    ):
+        raise ValueError("image preparation admission failed or belongs to another runtime")
+
     import wave
     from tracefolio_worker.ocr.rapid import Asset, OCRModels, RapidAdapter
     from tracefolio_worker.asr.sensevoice import SenseVoiceAdapter
@@ -25,7 +43,46 @@ def probe(runtime: Path) -> dict:
 
     manifest = json.loads((runtime / "models.json").read_text())
     assets = {a["role"]: Asset(runtime / a["path"], a["sha256"]) for a in manifest["assets"]}
+    assert "bounded-raster-v1" in metadata["pack"]["capabilities"]
     result = {}
+    # The installed one-shot helper must finish before any model is loaded.
+    # Source tests alone do not verify the packaged entry point or exit behavior.
+    with tempfile.TemporaryDirectory(prefix="image-prepare-probe-") as temporary:
+        from PIL import Image
+
+        staging = Path(temporary)
+        source = staging / "source.png"
+        with Image.new("RGB", (4001, 4000), "white") as image:
+            image.save(source)
+        original_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+        req = {
+            "schema": 1,
+            "task_id": "pack-image-prepare",
+            "attempt": 1,
+            "config_hash": "0" * 64,
+            "module": "image-prepare",
+            "input": {
+                "staging": temporary,
+                "source": {"path": source.name, "sha256": original_sha},
+                "orientation_override": 6,
+                "policy": "bounded-raster-v1",
+            },
+        }
+        completed = subprocess.run(
+            [str(runtime / "python/bin/python3.12"), "-I", "-B", "-m", "tracefolio_worker"],
+            input=(json.dumps(req) + '\n{"schema":1,"ack":0}\n{"schema":1,"ack":1}\n').encode(),
+            capture_output=True,
+            timeout=120,
+            check=True,
+        )
+        events = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [event["type"] for event in events] == ["ready", "artifact", "done"]
+        receipt = events[1]["payload"]["result"]
+        assert receipt["source_sha256"] == original_sha
+        assert (receipt["width"], receipt["height"]) == (3999, 4000)
+        with (staging / receipt["path"]).open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == receipt["sha256"]
+        result["image_prepare"] = {"short_lived": True, "receipt": receipt}
     started = time.monotonic()
     ocr = RapidAdapter(OCRModels(assets["det"], assets["rec"], assets["cls"], assets["dictionary"]))
     proof = ocr.preflight(ROOT / "packaging/probes/ocr.png", "TRACEFOLIO")
@@ -108,9 +165,8 @@ def probe(runtime: Path) -> dict:
         )
     return {
         "passed": True,
-        "runtime_manifest_sha256": hashlib.sha256(
-            (runtime / "runtime.json").read_bytes()
-        ).hexdigest(),
+        "runtime_manifest_sha256": runtime_sha,
+        "image_prepare_resource": preparation,
         "modules": result,
         "pdf_and_media": True,
     }
@@ -119,6 +175,7 @@ def probe(runtime: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
+    parser.add_argument("--image-prepare-report", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--inside", action="store_true")
     args = parser.parse_args()
@@ -139,6 +196,8 @@ if __name__ == "__main__":
                 str(Path(__file__).resolve()),
                 "--runtime",
                 str(runtime),
+                "--image-prepare-report",
+                str(args.image_prepare_report.resolve()),
                 "--report",
                 str(args.report.resolve()),
                 "--inside",
@@ -147,7 +206,7 @@ if __name__ == "__main__":
             check=True,
         )
     else:
-        receipt = probe(runtime)
+        receipt = probe(runtime, args.image_prepare_report)
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
         print(json.dumps(receipt, ensure_ascii=False))

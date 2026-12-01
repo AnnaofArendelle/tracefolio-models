@@ -20,7 +20,13 @@ bash scripts/build_description.sh
 target=$(workers/.venv/bin/python scripts/release_platform.py)
 stage="build/runtime-${target}"
 workers/.venv/bin/python scripts/stage_runtime.py "$stage" --include-models --media build/media-runtime --description build/description-runtime
-workers/.venv/bin/python scripts/verify_pack.py --runtime "$stage" --report "build/reports/models-${target}.json"
+mkdir -p build/reports
+prepare_run=$(mktemp -d "build/reports/image-prepare-${target}-XXXXXX")
+# Each helper exits and is reaped before the next mode or any model probe starts.
+# Unique report directories retain failed attempts in CI's evidence archive.
+"$stage/python/bin/python3.12" -I -B scripts/generate_image_input_fixtures.py "$prepare_run/fixtures" > "$prepare_run/generation.json" 2> "$prepare_run/generation.stderr.log"
+"$stage/python/bin/python3.12" -I -B scripts/measure_image_prepare.py "$stage" "$prepare_run/fixtures" "$prepare_run/measurement" > "$prepare_run/measurement.log" 2>&1
+workers/.venv/bin/python scripts/verify_pack.py --runtime "$stage" --image-prepare-report "$prepare_run/measurement/report.json" --report "build/reports/models-${target}.json"
 mkdir -p dist
 workers/.venv/bin/python scripts/pack_runtime.py "$stage" "dist/tracefolio-models-${target}.tar.gz" > "build/reports/archive-${target}.json"
 workers/.venv/bin/python scripts/pack_assets.py --runtime "$stage" --directory dist

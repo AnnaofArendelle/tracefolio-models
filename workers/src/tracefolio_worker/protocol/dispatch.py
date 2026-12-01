@@ -25,6 +25,10 @@ def dispatch(req, wire, models=None, resources=None):
     if models is None:
         models = {}
     config = req["input"]
+    if req["module"] == "image-prepare":
+        from tracefolio_worker.image_input import run_prepare
+
+        return run_prepare(config, wire)
     if req["module"] in {"description", "description-render"}:
         from tracefolio_worker.description import run_description
 
@@ -34,7 +38,7 @@ def dispatch(req, wire, models=None, resources=None):
     required = {"runtime", "staging", "source", "probe", "sentinel", "next_ordinal"}
     if req["module"] == "ocr":
         required |= {"input_schema", "crop"}
-        if config.get("input_schema") != 2 or type(config.get("input_schema")) is not int:
+        if config.get("input_schema") not in (2, 3) or type(config.get("input_schema")) is not int:
             raise ValueError("unsupported OCR input schema")
         if "units" in config:
             required.add("units")
@@ -67,7 +71,7 @@ def dispatch(req, wire, models=None, resources=None):
                     raise ValueError("invalid OCR unit crop")
     if req["module"] in {"objects", "pose"}:
         required |= {"input_schema", "crop"}
-        if type(config.get("input_schema")) is not int or config["input_schema"] != 2:
+        if type(config.get("input_schema")) is not int or config["input_schema"] not in (2, 3):
             raise ValueError("unsupported visual input schema")
     if req["module"] == "pdf":
         required |= {"input_schema", "first_page", "last_page", "pdf_region"}
@@ -126,6 +130,16 @@ def dispatch(req, wire, models=None, resources=None):
         }
         if type(config.get("input_schema")) is not int or config["input_schema"] != 1:
             raise ValueError("unsupported video input schema")
+    prepared = None
+    if req["module"] in {"ocr", "objects", "pose"} and config.get("input_schema") == 3:
+        from tracefolio_worker.image_input import POLICY, PreparedImage
+
+        required |= {"image_input_policy", "prepared_image", "orientation_override"}
+        if config.get("image_input_policy") != POLICY:
+            raise ValueError("unsupported image input policy")
+        prepared = PreparedImage.from_request(config.get("prepared_image"), config["source"])
+        if prepared is not None and config.get("orientation_override") != 1:
+            raise ValueError("prepared PNG must use original pixel direction")
     if "orientation_override" in config:
         if (
             req["module"] not in {"ocr", "objects", "pose"}
@@ -210,10 +224,21 @@ def dispatch(req, wire, models=None, resources=None):
                         correction=unit.get("correction"),
                         corrected_crop=unit.get("corrected_crop"),
                         thresholds=unit["thresholds"],
+                        prepared_image=prepared,
+                        image_input_policy=config.get("image_input_policy"),
                     ),
                 )
         elif start == 0:
-            artifact(0, adapter.extract(source, config["crop"], config.get("orientation_override")))
+            artifact(
+                0,
+                adapter.extract(
+                    source,
+                    config["crop"],
+                    config.get("orientation_override"),
+                    prepared_image=prepared,
+                    image_input_policy=config.get("image_input_policy"),
+                ),
+            )
     elif module == "pdf":
         import pypdfium2 as pdf
         from tracefolio_worker.documents.pdf import MAX_PAGES, PDFAdapter, verify_pdfium
@@ -346,9 +371,18 @@ def dispatch(req, wire, models=None, resources=None):
         pixels = None
         people = []
         if start == 0:
-            pixels, orientation = load_image(
-                source, config["crop"], config.get("orientation_override")
-            )
+            if prepared is None:
+                pixels, orientation = load_image(
+                    source, config["crop"], config.get("orientation_override")
+                )
+            else:
+                import cv2
+                import numpy as np
+
+                image, original_size = prepared.selection(source, config["crop"])
+                with image:
+                    pixels = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
+                orientation = prepared.receipt["orientation"]
             result = detector.extract_pixels(pixels)
             result["exif_orientation"] = orientation
             people = [o for o in result["objects"] if o["label"] == "person"]
@@ -377,6 +411,26 @@ def dispatch(req, wire, models=None, resources=None):
         if start == 0:
             if module == "pose":
                 result["poses"] = [pose.extract_pixels(pixels, o) for o in people]
+            if config.get("input_schema") == 3:
+                result["image_input_policy"] = config["image_input_policy"]
+            if prepared is not None:
+                sx, sy = original_size[0] / result["width"], original_size[1] / result["height"]
+                for observation in result["objects"]:
+                    observation["box"] = [
+                        v * (sx if i % 2 == 0 else sy) for i, v in enumerate(observation["box"])
+                    ]
+                for observation in result.get("poses", []):
+                    observation["parent_box"] = [
+                        v * (sx if i % 2 == 0 else sy)
+                        for i, v in enumerate(observation["parent_box"])
+                    ]
+                    observation["points"] = [[x * sx, y * sy] for x, y in observation["points"]]
+                    for key in ("center", "scale"):
+                        x, y = observation["transform"][key]
+                        observation["transform"][key] = [x * sx, y * sy]
+                result.update(
+                    width=original_size[0], height=original_size[1], prepared_image=prepared.receipt
+                )
             artifact(0, result)
     else:
         import wave

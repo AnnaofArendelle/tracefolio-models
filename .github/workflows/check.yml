@@ -1,0 +1,24 @@
+name: Model source checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.12.5
+          enable-cache: true
+      - run: uv python install 3.12.13
+      - name: Validate fixed worker source and tests
+        working-directory: workers
+        run: |
+          uv sync --frozen
+          uv run --frozen ruff check src tests ../scripts
+          uv run --frozen ruff format --check src tests ../scripts
+          uv run --frozen pytest -q -rs
